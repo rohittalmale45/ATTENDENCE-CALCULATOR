@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AttendKeeper — Advanced Student Attendance Calculator</title>
+
+<!-- Google Fonts: Space Grotesk (display), Inter (body), JetBrains Mono (data/ledger numbers) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- Font Awesome icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Animated gradient backdrop, sits behind everything -->
+<div class="bg-veil" aria-hidden="true"></div>
+
+<!-- ============ STICKY HEADER ============ -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark"><i class="fa-solid fa-clipboard-check"></i></span>
+      <div class="brand-text">
+        <span class="brand-name">AttendKeeper</span>
+        <span class="brand-tag">Attendance Ledger &amp; Bunk Calculator</span>
+      </div>
+    </div>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark and light mode" title="Toggle theme">
+      <i class="fa-solid fa-moon" id="themeIcon"></i>
+    </button>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ============ INTRO ============ -->
+  <section class="intro" data-animate="fade-in">
+    <h1 class="intro-title">Know exactly where your attendance stands.</h1>
+    <p class="intro-sub">Enter your subjects, log your lectures, and get an instant read on what's safe to miss and what needs makeup — no spreadsheet required.</p>
+  </section>
+
+  <!-- ============ STEP 1: STUDENT + SUBJECT COUNT FORM ============ -->
+  <section class="card glass step-card" data-animate="slide-up">
+    <div class="step-head">
+      <span class="step-num">01</span>
+      <h2>Student &amp; Roll Details</h2>
+    </div>
+
+    <form id="studentForm" novalidate>
+      <div class="field-grid">
+        <div class="field">
+          <label for="studentName">Student Name <span class="req">*</span></label>
+          <input type="text" id="studentName" name="studentName" placeholder="e.g. Aditi Rao" autocomplete="name">
+          <small class="field-error" id="err-studentName"></small>
+        </div>
+        <div class="field">
+          <label for="rollNumber">Roll Number <span class="req">*</span></label>
+          <input type="text" id="rollNumber" name="rollNumber" placeholder="e.g. 21CS045" autocomplete="off">
+          <small class="field-error" id="err-rollNumber"></small>
+        </div>
+        <div class="field">
+          <label for="studentClass">Class <span class="opt">(optional)</span></label>
+          <input type="text" id="studentClass" name="studentClass" placeholder="e.g. B.Tech CSE">
+        </div>
+        <div class="field">
+          <label for="semester">Semester <span class="opt">(optional)</span></label>
+          <input type="text" id="semester" name="semester" placeholder="e.g. 5th Semester">
+        </div>
+        <div class="field">
+          <label for="subjectCount">Number of Subjects <span class="req">*</span></label>
+          <input type="number" id="subjectCount" name="subjectCount" placeholder="e.g. 6" min="1" max="20" step="1" inputmode="numeric">
+          <small class="field-error" id="err-subjectCount"></small>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="generateBtn" class="btn btn-primary">
+          <i class="fa-solid fa-layer-group"></i> Generate Subjects
+        </button>
+        <button type="reset" id="resetBtn" class="btn btn-ghost">
+          <i class="fa-solid fa-rotate-left"></i> Reset
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ STEP 2: DYNAMIC SUBJECT CARDS ============ -->
+  <section class="card glass step-card hidden" id="subjectsSection" data-animate="slide-up">
+    <div class="step-head">
+      <span class="step-num">02</span>
+      <h2>Lecture Log</h2>
+    </div>
+    <p class="step-hint">Fill in the lectures conducted and attended for each subject, in whole numbers.</p>
+
+    <div id="subjectsContainer" class="subjects-grid"></div>
+
+    <div class="btn-row">
+      <button type="button" id="calculateBtn" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-calculator"></i> Calculate Attendance
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS DASHBOARD ============ -->
+  <section class="results hidden" id="resultsSection">
+
+    <div class="step-head" data-animate="fade-in">
+      <span class="step-num">03</span>
+      <h2>Your Attendance Ledger</h2>
+    </div>
+
+    <!-- Overall ring + student summary -->
+    <div class="dashboard-top card glass" data-animate="slide-up">
+      <div class="ring-wrap">
+        <div class="attendance-ring" id="overallRing">
+          <div class="ring-inner">
+            <span class="ring-value" id="ringValue">0%</span>
+            <span class="ring-label">Overall</span>
+          </div>
+        </div>
+        <span class="status-badge" id="overallBadge">—</span>
+      </div>
+
+      <div class="student-summary">
+        <h3 id="summaryName">—</h3>
+        <p id="summaryMeta">—</p>
+        <p class="ledger-quote" id="ledgerInsight">Fill the log to see your standing.</p>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stats-grid" id="statsGrid" data-animate="slide-up"></div>
+
+    <!-- Bar graph -->
+    <div class="card glass" data-animate="slide-up">
+      <div class="section-title-row">
+        <h3><i class="fa-solid fa-chart-column"></i> Subject-wise Attendance</h3>
+      </div>
+      <div class="bar-graph" id="barGraph"></div>
+    </div>
+
+    <!-- Table controls -->
+    <div class="card glass" data-animate="slide-up">
+      <div class="section-title-row table-controls">
+        <h3><i class="fa-solid fa-table-list"></i> Subject Breakdown</h3>
+        <div class="controls-right">
+          <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="searchSubject" placeholder="Search subject...">
+          </div>
+          <select id="sortSelect" class="sort-select">
+            <option value="default">Sort: Default</option>
+            <option value="alpha">Sort: A → Z</option>
+            <option value="attendance-desc">Sort: Attendance High → Low</option>
+            <option value="attendance-asc">Sort: Attendance Low → High</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="subject-table" id="subjectTable">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Total</th>
+              <th>Attended</th>
+              <th>Missed</th>
+              <th>Attendance %</th>
+              <th>Status</th>
+              <th>Need to Attend</th>
+              <th>Safe Bunk Count</th>
+            </tr>
+          </thead>
+          <tbody id="subjectTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Smart insights -->
+    <div class="card glass" data-animate="slide-up">
+      <div class="section-title-row">
+        <h3><i class="fa-solid fa-lightbulb"></i> Smart Insights</h3>
+      </div>
+      <ul class="insights-list" id="insightsList"></ul>
+    </div>
+
+    <!-- Report actions -->
+    <div class="btn-row report-actions" data-animate="slide-up">
+      <button type="button" id="printBtn" class="btn btn-outline">
+        <i class="fa-solid fa-print"></i> Print / Save as PDF
+      </button>
+      <button type="button" id="copyBtn" class="btn btn-outline">
+        <i class="fa-solid fa-copy"></i> Copy Summary
+      </button>
+      <button type="button" id="resetAllBtn" class="btn btn-ghost">
+        <i class="fa-solid fa-rotate-left"></i> Start Over
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>AttendKeeper runs entirely in your browser — nothing you enter is uploaded or stored anywhere.</p>
+</footer>
+
+<!-- Toast for copy/validation feedback -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
